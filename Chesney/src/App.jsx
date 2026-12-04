@@ -23,7 +23,7 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [panel, setPanel] = useState(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(null);
   const [page, setPage] = useState(window.location.pathname);
   const [account, setAccount] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
@@ -73,7 +73,7 @@ export default function App() {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(''), 3500);
+    const timer = setTimeout(() => setNotice(null), 3500);
     return () => clearTimeout(timer);
   }, [notice]);
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function App() {
     event.preventDefault();
     if (!address.trim()) return;
     setDeliveryAddress(address.trim());
-    setNotice('Delivery address updated. Explore your local favourites!');
+    setNotice({ text: 'Delivery address updated. Explore your local favourites!' });
     browse();
   }
   function navigate(path) {
@@ -113,7 +113,7 @@ export default function App() {
     // The Basic Auth header stays in state, so reloading clears the sign-in.
     setAccount(user);
     navigate('/');
-    setNotice('Signed in as ' + user.username + '.');
+    setNotice({ text: 'Signed in as ' + user.username + '.' });
   }
 
   function signOut() {
@@ -121,7 +121,7 @@ export default function App() {
     setAddress('');
     setDeliveryAddress('');
     setPanel(null);
-    setNotice('Signed out.');
+    setNotice({ text: 'Signed out.' });
   }
 
   function openRestaurant(restaurant) {
@@ -138,7 +138,11 @@ export default function App() {
     setCart((items) => items.some((item) => item.id === dish.id)
       ? items.map((item) => item.id === dish.id ? { ...item, quantity: item.quantity + 1 } : item)
       : [...items, { ...dish, restaurantId: restaurant.id, restaurantName: restaurant.name, fee: restaurant.fee, quantity: 1 }]);
-    setNotice(dish.name + ' added to your bag');
+    // Each add gives the bag icon a new key, so it bounces again on repeated clicks.
+    setNotice((previous) => ({
+      text: dish.name + ' added to your bag',
+      bagBounce: (previous?.bagBounce ?? 0) + 1,
+    }));
   }
 
   function openBag() {
@@ -173,7 +177,7 @@ export default function App() {
       // The saved order ID tells the tracking panel which order to fetch.
       setCart([]);
       openOrders(order.order_id);
-      setNotice('Order placed.');
+      setNotice({ text: 'Order placed.' });
     } catch (error) {
       setCheckoutError(error.message);
     } finally {
@@ -189,13 +193,25 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <header className="site-header">
-        <div className="page-width flex h-24 items-center gap-8">
+        <div className="page-width header-main flex h-24 items-center gap-8">
           <a href="#" className="brand flex shrink-0 items-center gap-2" aria-label="FoodFlow home"><Leaf className="h-8 w-8 fill-green-800/15" strokeWidth={1.6} />FoodFlow<span className="text-orange-500">.</span></a>
           <button className="hidden items-center gap-2 text-sm font-semibold md:flex" onClick={() => document.getElementById('address').focus()}><MapPin size={17} /><span className="max-w-32 truncate">{deliveryAddress || 'Dublin, Ireland'}</span><ChevronDown size={14} /></button>
           <label className="nav-search ml-auto hidden lg:flex"><Search size={19} /><input aria-label="Search restaurants or cuisines" placeholder="Restaurants or cuisines" value={query} onChange={(event) => { setQuery(event.target.value); setShowAll(true); }} onKeyDown={(event) => { if (event.key === 'Enter') browse(); }} /><span className="search-hint">⌕</span></label>
           <button className="ml-auto flex items-center gap-2 rounded-full border border-stone-200 px-4 py-2.5 text-sm font-semibold transition hover:bg-white lg:ml-0" onClick={() => account ? setPanel('account') : navigate('/login')}>{account ? 'Account' : 'Sign in'} <ArrowUpRight size={15} /></button>
-          <button className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#153d2c] text-white transition hover:bg-green-900" onClick={openBag} aria-label={`Open bag, ${cartCount} items`}><ShoppingBag size={20} /><span className="cart-count">{cartCount}</span></button>
+          <button className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#153d2c] text-white transition hover:bg-green-900" onClick={openBag} aria-label={`Open bag, ${cartCount} items`}>
+            <span key={notice?.bagBounce} className={'absolute inset-0 flex items-center justify-center' + (notice?.bagBounce ? ' bag-bounce' : '')} aria-hidden="true">
+              <ShoppingBag size={20} />
+              <span className="cart-count">{cartCount}</span>
+            </span>
+          </button>
         </div>
+        <nav className="page-width" aria-label="Order tracking">
+          <button type="button"
+            className="inline-flex items-center gap-2 rounded-t-lg border-b-2 border-green-800 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-950 hover:bg-green-100"
+            onClick={() => account ? openOrders() : navigate('/login')}>
+            <Truck size={17} aria-hidden="true" /> Track order
+          </button>
+        </nav>
       </header>
 
       <main>
@@ -245,7 +261,15 @@ export default function App() {
       </main>
       <footer className="page-width flex flex-wrap items-center justify-between gap-4 border-t border-stone-200 py-7 text-xs text-stone-400"><span className="brand text-xl text-[#153d2c]">FoodFlow<span className="text-orange-500">.</span></span><p>Good food. Local love. Delivered.</p><span>© {new Date().getFullYear()} FoodFlow</span></footer>
 
-      {notice && <div role="status" className="toast"><Check size={18} />{notice}</div>}
+      {notice && (
+        <div role="status" className="toast">
+          {/* Show the bouncing bag here too, so it is visible above the open menu. */}
+          {notice.bagBounce
+            ? <ShoppingBag key={notice.bagBounce} className="bag-bounce shrink-0" size={18} aria-hidden="true" />
+            : <Check size={18} aria-hidden="true" />}
+          {notice.text}
+        </div>
+      )}
       {panel && <div className="modal-backdrop" onClick={() => { if (!placingOrder) setPanel(null); }}><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" className="modal" onClick={(event) => event.stopPropagation()} ref={(element) => { if (element && !element.contains(document.activeElement)) element.querySelector('button:not(:disabled)')?.focus(); }} onKeyDown={(event) => { if (event.key !== 'Tab') return; const elements = event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]'); if (!elements.length) { event.preventDefault(); return; } const first = elements[0]; const last = elements[elements.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } }}>
         <button className="modal-close" disabled={placingOrder} onClick={() => setPanel(null)} aria-label="Close dialog"><X size={20} /></button>
         {panel === 'account' && account && <div className="p-7 pt-12">

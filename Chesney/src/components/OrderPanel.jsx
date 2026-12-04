@@ -13,13 +13,38 @@ export default function OrderPanel({ authorization, initialOrderId, onBack }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    // The same panel loads either the customer's history or one order's details.
     const path = orderId ? '/api/orders/' + orderId : '/api/orders';
-    requestApi(path, { authorization, signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setRows(data); })
-      .catch((error) => { if (!controller.signal.aborted) setError(error.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+    let timer;
+
+    async function loadOrders(background = false) {
+      try {
+        const data = await requestApi(path, { authorization, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setRows(data);
+
+        // Check again after five seconds while an order is still in progress.
+        if (data.some(({ status }) => stages.includes(status) && status !== 'delivered')) {
+          timer = setTimeout(() => loadOrders(true), 5000);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (background) {
+          // Keep the last status visible and retry after a temporary connection issue.
+          timer = setTimeout(() => loadOrders(true), 5000);
+        } else {
+          setError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadOrders();
+    return () => {
+      // Closing the tracker or switching orders stops this timer and request.
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [authorization, orderId, refresh]);
 
   function openOrder(id) {
@@ -56,11 +81,16 @@ export default function OrderPanel({ authorization, initialOrderId, onBack }) {
             <p className="text-sm text-stone-600">{order.delivery_address}</p>
           </div>
           <div>
-            <p className="text-sm font-bold">Status · {statusLabels[order.status]}</p>
+            <div role="status">
+              <p className="text-sm font-bold">Status · {statusLabels[order.status]}</p>
+              {order.status === 'preparing' && (
+                <p className="mt-1 text-sm text-stone-600">The restaurant is preparing the dishes in your order.</p>
+              )}
+            </div>
             {stage >= 0 && <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {stages.map((status, index) => (
                 <li key={status} aria-current={stage === index ? 'step' : undefined}
-                  className={'rounded-md px-2 py-2 text-xs ' + (index <= stage ? 'bg-green-100 font-semibold text-green-950' : 'bg-stone-100 text-stone-600')}>
+                  className={'rounded-md px-2 py-2 text-xs ' + (index === stage ? 'bg-green-900 font-semibold text-white' : index < stage ? 'bg-green-100 text-green-950' : 'bg-stone-100 text-stone-600')}>
                   {statusLabels[status]}
                 </li>
               ))}

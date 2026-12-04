@@ -4,6 +4,7 @@ import { addAuthRoutes } from "./auth.js";
 import { addOwnerRoutes } from "./restaurantOwner.js";
 const app = express();
 // Vite uses port 5173, so the local API runs on port 3000.
+// creating the restaurant api call
 const port = 3000;
 const db = new pg.Pool({
   user: "postgres",
