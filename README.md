@@ -1,52 +1,87 @@
 ﻿# FoodFlow
 
-FoodFlow is a food ordering app built with React, Express and PostgreSQL. Customers can browse restaurants, order food and check the progress of their delivery. Restaurant owners can manage their menus and orders from a separate dashboard.
+A food ordering app for customers and restaurant owners, built with React, Express and PostgreSQL.
 
-## What the app does
+## Contents
 
-Customers can search for restaurants or cuisines, filter by category or free delivery, and sort by rating or delivery time. They can create an account, add meals to their bag and place an order with a delivery address.
+1. [Introduction](#introduction)
+2. [Technologies](#technologies)
+3. [Features](#features)
+4. [Setup](#setup)
+5. [Usage](#usage)
+6. [Contact](#contact)
 
-Once an order is placed, customers can follow its status from confirmed to delivered and view their previous orders. The tracking panel refreshes automatically while an order is in progress.
+## Introduction
 
-Restaurant owners can add and edit dishes, mark items as unavailable and update order statuses. The interface also adjusts to mobile screens.
+FoodFlow brings restaurant browsing, ordering and order tracking into one app. Customers can find a meal and follow their order, while restaurant owners can manage dishes and incoming orders from their own dashboard.
 
-## Built with
+The project connects a React interface to an Express REST API and a PostgreSQL database. The backend handles authentication, checks restaurant ownership and calculates order totals using prices from the database.
 
-The frontend uses React, JavaScript and Tailwind CSS, with Vite for development and builds. The backend uses Node.js and Express, and the data is stored in PostgreSQL.
+## Technologies
 
-Passwords are hashed with bcrypt. Protected API routes use HTTP Basic Authentication and check that customers and restaurant owners can only access the orders they are allowed to see.
+The main technologies and version ranges declared in [package.json](Chesney/package.json) are:
 
-## How it works
+* JavaScript
+* React 19 (`^19.0.0`)
+* Node.js (`^26.12.1`, declared dependency)
+* Express 5 (`^5.3.0`)
+* PostgreSQL with the `pg` library (`^8.23.1`)
+* Tailwind CSS 4 (`^4.0.0`)
+* Vite 6 (`^6.0.5`)
+* bcrypt 6 (`^6.0.0`)
 
-React sends requests to the Express API, which reads and updates the database. The server checks menu availability and calculates order totals using the prices stored in PostgreSQL, including delivery fees.
+## Features
 
-Each order and its items are saved in one database transaction. This means a failed order does not leave partially saved records behind.
+* Search restaurants by name or cuisine, filter by category or free delivery, and sort by rating or delivery time.
+* Register and sign in with a username and password.
+* Add dishes to a shopping bag, change quantities and place an order from one restaurant.
+* View previous orders and follow delivery progress with automatic status updates.
+* Manage menus, dish availability and order statuses through the restaurant owner dashboard.
+* Browse on desktop or mobile with a responsive layout.
 
-## Running the project
+Passwords are hashed with bcrypt, and protected routes use HTTP Basic Authentication. Orders and their items are saved together in a database transaction.
 
-You will need Node.js, npm and PostgreSQL installed.
+## Setup
 
-Install the dependencies:
+Install Node.js, npm and PostgreSQL before starting. The JavaScript dependencies are listed in [package.json](Chesney/package.json).
+
+### Install dependencies
+
+From the repository folder, run:
 
 ```sh
 cd Chesney
 npm install
 ```
 
-Create a PostgreSQL database called `Restaurant`, then run [chesney.sql](Chesney/src/chesney.sql) using pgAdmin or `psql`. Update the database connection details in [server.js](Chesney/src/server.js) to match your local setup.
+### Set up the database
 
-The SQL file creates the tables but does not include sample data, so you will need to add restaurants and menu items. To access the owner dashboard, register an account and set a restaurant's `owner_user_id` to that account's user ID.
+Create a PostgreSQL database named `Restaurant`. Run [chesney.sql](Chesney/src/chesney.sql) against it using pgAdmin or `psql`, then update the database connection details in [server.js](Chesney/src/server.js) to match your local setup.
 
-Start the backend:
+The SQL file creates the tables but does not include sample data. Add restaurant and menu records before trying the ordering flow.
+
+### Start the app
+
+Start the backend from the `Chesney` folder:
 
 ```sh
 node src/server.js
 ```
 
-Open another terminal in the `Chesney` folder and start the frontend:
+In another terminal, open the same folder and start the frontend:
 
 ```sh
 npm run dev
 ```
 
-Open the address shown by Vite, usually `http://127.0.0.1:5173`. The backend runs on port `3000`.
+Open the address printed by Vite, usually `http://127.0.0.1:5173`. The API runs on port `3000`, with Vite forwarding `/api` requests to it.
+
+## Usage
+
+Create an account, choose a restaurant and add dishes to your bag. Enter your name and delivery address at checkout, then use the tracking panel to follow the order through confirmed, preparing, out for delivery and delivered.
+
+To try the owner dashboard, assign a registered account's user ID to a restaurant's `owner_user_id` column in PostgreSQL. Sign in with that account to edit its menu and manage orders.
+
+## Contact
+
+You can find me on GitHub at [cmoney1-web](https://github.com/cmoney1-web).
