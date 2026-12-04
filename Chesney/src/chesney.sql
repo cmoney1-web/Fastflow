@@ -9,8 +9,6 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_auth_unique ON users (username);
 
-
-
 CREATE TABLE IF NOT EXISTS restaurants (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
@@ -40,7 +38,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
     FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
 );
 
---prints every value out on the ting yo
+-- List restaurants and their menu items.
 SELECT
     restaurants.id AS restaurant_id,
     restaurants.name AS restaurant_name,
@@ -54,11 +52,7 @@ LEFT JOIN menu_items
     ON restaurants.id = menu_items.restaurant_id
 ORDER BY restaurants.id, menu_items.id;
 
-
---this stores the overall orders and delivery detaila
---order_items stores the individual dishdes belonging to that order
---item name perserve what was ordered even if the menu changes later
--- server. js wil calcuate the total amount including delivery fee and all the bullshit please
+-- Store order details and totals calculated by the API.
 CREATE TABLE IF NOT EXISTS orders (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
@@ -76,9 +70,10 @@ CREATE TABLE IF NOT EXISTS orders (
         CHECK (delivery_fee >= 0),
     total_amount NUMERIC(10, 2) NOT NULL
         CHECK (total_amount >= 0),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- timestampz stoes and date and time represeting a specifd moment, with time-zone handling defult ting automatically fills it with current date and time when you insert an order
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Preserve item names and prices as they were when the order was placed.
 CREATE TABLE IF NOT EXISTS order_items (
     id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     order_id INTEGER NOT NULL REFERENCES orders(id),

@@ -1,10 +1,9 @@
 import bcrypt from "bcrypt";
 
-// Register auth routes on the main server using its existing PostgreSQL pool.
 export function addAuthRoutes(app, db) {
   const saltRounds = 10;
 
-  // Both login and protected routes use the same username and password check.
+  // Login and protected routes share the same password verification.
   async function checkCredentials(username, password) {
     if (!username || !password || Buffer.byteLength(password, "utf8") > 72) {
       return null;
@@ -15,34 +14,27 @@ export function addAuthRoutes(app, db) {
       [username]
     );
     const user = result.rows[0];
-    
-    // bcrypt compares the supplied password with the saved hash.
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return null;
     }
-
-    // Only pass public account details to the route.
     return { id: user.id, username: user.username };
   }
 
-  async function requireAuth(req, res, next) { // this is the middleware function here
+  async function requireAuth(req, res, next) {
     res.set("Cache-Control", "no-store");
     try {
-      // Postman sends "Basic" followed by the encoded username and password.
       const [scheme, encoded] = (req.get("Authorization") ?? "").split(" ");
 
       if (scheme.toLowerCase() === "basic" && encoded) {
         const credentials = Buffer.from(encoded, "base64").toString("utf8");
         const separator = credentials.indexOf(":");
-
-        // Split on the first colon so the password can contain colons.
+        // Split on the first colon so passwords can contain colons.
         if (separator > 0) {
           const username = credentials.slice(0, separator);
           const password = credentials.slice(separator + 1);
           const user = await checkCredentials(username, password);
 
           if (user) {
-            // Give the next route access to the verified user.
             req.user = user;
             return next();
           }
@@ -63,14 +55,10 @@ export function addAuthRoutes(app, db) {
     }
   }
 
-  // requireAuth runs first. The route only runs after the credentials pass.
   app.get("/api/user", requireAuth, (req, res) => {
     return res.status(200).json(req.user);
   });
 
-
-
-  //authentication api for login in and regerstering
   app.post("/api/register", async (req, res) => {
     const username = req.body?.username;
     const password = req.body?.password;
@@ -98,11 +86,9 @@ export function addAuthRoutes(app, db) {
       if (checkResult.rows.length > 0) {
         return res.status(400).json({
           success: false,
-          message: "username already exists try to login",
+          message: "Username already exists. Please sign in.",
         });
       }
-
-      // Hash the password before saving it
       const hashedPassword = await bcrypt.hash(password, saltRounds);
 
       await db.query("INSERT INTO users (username, password) VALUES ($1, $2)", [
@@ -112,7 +98,7 @@ export function addAuthRoutes(app, db) {
 
       return res.status(200).json({
         success: true,
-        message: "ting has been created",
+        message: "Account created successfully.",
       });
     } catch (err) {
       if (err.code === "23505") {
@@ -121,12 +107,10 @@ export function addAuthRoutes(app, db) {
       console.error(err);
       return res.status(500).json({
         success: false,
-        message: "registration failed try again ",
+        message: "Registration failed. Please try again.",
       });
     }
   });
-
-  // LOGIN
   app.post("/api/login", async (req, res) => {
     const username = req.body?.username;
     const password = req.body?.password;

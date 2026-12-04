@@ -23,7 +23,7 @@ The main technologies and version ranges declared in [package.json](Chesney/pack
 
 * JavaScript
 * React 19 (`^19.0.0`)
-* Node.js (`^26.12.1`, declared dependency)
+* Node.js 22.15 or later
 * Express 5 (`^5.3.0`)
 * PostgreSQL with the `pg` library (`^8.23.1`)
 * Tailwind CSS 4 (`^4.0.0`)
@@ -56,7 +56,9 @@ npm install
 
 ### Set up the database
 
-Create a PostgreSQL database named `Restaurant`. Run [chesney.sql](Chesney/src/chesney.sql) against it using pgAdmin or `psql`, then update the database connection details in [server.js](Chesney/src/server.js) to match your local setup.
+Create a PostgreSQL database named `Restaurant`. Run [chesney.sql](Chesney/src/chesney.sql) against it using pgAdmin or `psql`.
+
+Copy `Chesney/.env.example` to `Chesney/.env` and set `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` and `PGPASSWORD` for your local database. The `.env` file is ignored by Git. Keep your database password out of source files.
 
 The SQL file creates the tables but does not include sample data. Add restaurant and menu records before trying the ordering flow.
 
@@ -65,7 +67,7 @@ The SQL file creates the tables but does not include sample data. Add restaurant
 Start the backend from the `Chesney` folder:
 
 ```sh
-node src/server.js
+npm start
 ```
 
 In another terminal, open the same folder and start the frontend:
@@ -75,6 +77,16 @@ npm run dev
 ```
 
 Open the address printed by Vite, usually `http://127.0.0.1:5173`. The API runs on port `3000`, with Vite forwarding `/api` requests to it.
+
+### Run the tests
+
+From the `Chesney` folder, run:
+
+```sh
+npm test
+```
+
+There are four tests covering password hashing, sign in requirements, restaurant ownership and order totals. They use pretend database responses, so they do not need PostgreSQL or change your local data.
 
 ## Usage
 
