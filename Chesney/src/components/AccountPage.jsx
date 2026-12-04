@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Leaf } from 'lucide-react';
+import { Leaf, X } from 'lucide-react';
 import { basicAuth, requestApi } from '../api.js';
 
 export default function AccountPage({ register, navigate, onSignIn }) {
@@ -35,47 +35,52 @@ export default function AccountPage({ register, navigate, onSignIn }) {
   }
 
   return (
-    <main className="page-width grid min-h-screen content-center gap-6 py-10">
-      <button type="button" className="text-link mx-auto w-fit" disabled={pending} onClick={() => navigate('/')}>
-        <ArrowLeft size={16} /> Back to FoodFlow
-      </button>
-
-      <div className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm md:grid-cols-2">
-        <aside className="flex flex-col justify-between gap-6 bg-[#153d2c] p-7 text-white md:gap-12 md:p-11">
-          <p className="flex items-center gap-3 text-lg font-bold"><Leaf size={24} /> FoodFlow</p>
-          <div>
-            <p className="eyebrow text-[#cde5b8]">GOOD FOOD, CLOSE TO HOME</p>
-            <p className="mt-3 font-serif text-3xl leading-tight md:text-4xl">Local favourites.<br />A little closer.</p>
-            <p className="mt-3 text-sm leading-6 text-green-100">Find your next meal and follow it from the kitchen to your door.</p>
-          </div>
-        </aside>
-
-        <div className="p-7 md:p-11">
-          <h1 className="section-heading">{register ? 'Create an account' : 'Sign in'}</h1>
-          <p className="mt-3 text-sm text-stone-600">
-            {register ? 'Choose a username and password to get started.' : 'Enter your FoodFlow username and password.'}
-          </p>
-
-          <form className="mt-7 grid gap-4" onSubmit={submit}>
-            <label className="grid gap-2 text-sm font-semibold">
-              Username
-              <input className="rounded-lg border border-stone-300 px-3 py-2.5" name="username"
-                autoComplete="username" maxLength={100} required />
-            </label>
-            <label className="grid gap-2 text-sm font-semibold">
-              Password
-              <input className="rounded-lg border border-stone-300 px-3 py-2.5" name="password" type="password"
-                autoComplete={register ? 'new-password' : 'current-password'} required />
-            </label>
-            {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-            <button className="orange-button mt-2 justify-between disabled:opacity-60" disabled={pending}>
-              {pending ? 'Please wait…' : register ? 'Create account' : 'Sign in'} <ArrowRight size={17} />
-            </button>
-          </form>
-
-          <button type="button" className="text-link mt-5" disabled={pending} onClick={() => navigate(register ? '/login' : '/register')}>
-            {register ? 'Already have an account? Sign in' : 'New to FoodFlow? Create an account'}
+    <main className="account-page">
+      <div className="account-shell">
+        <header className="account-header">
+          <button type="button" className="account-brand" disabled={pending} onClick={() => navigate('/')} aria-label="FoodFlow home">
+            <Leaf size={25} strokeWidth={1.7} />
+            <span>FoodFlow<span className="account-brand-dot">.</span></span>
           </button>
+        </header>
+
+        <div className="account-content">
+          <section className="account-card" aria-labelledby="account-title">
+            <button type="button" className="account-close" aria-label="Back to FoodFlow" disabled={pending} onClick={() => navigate('/')}>
+              <X size={14} />
+            </button>
+
+            <div className="account-card-heading">
+              <h1 id="account-title">{register ? 'Sign up' : 'Sign in'}</h1>
+              <button type="button" className="account-link" disabled={pending} onClick={() => navigate(register ? '/login' : '/register')}>
+                {register ? 'I have an account' : 'Create an account'}
+              </button>
+            </div>
+            <p className="account-intro">
+              {register ? 'Good food is just around the corner.' : 'Welcome back to your local favourites.'}
+            </p>
+
+            <form className="account-form" onSubmit={submit} aria-busy={pending}>
+              <label>
+                Username
+                <input name="username" placeholder="Enter your username" autoComplete="username" maxLength={100} disabled={pending} required />
+              </label>
+              <label>
+                Password
+                <input name="password" type="password" placeholder={register ? 'Choose a password' : 'Enter your password'}
+                  autoComplete={register ? 'new-password' : 'current-password'} disabled={pending} required />
+              </label>
+              {error && <p role="alert" className="account-error">{error}</p>}
+              <button type="submit" className="account-submit" disabled={pending}>
+                {pending ? 'Please wait...' : register ? 'Create account' : 'Sign in'}
+              </button>
+            </form>
+
+            <button type="button" className="account-link account-browse" disabled={pending} onClick={() => navigate('/')}>
+              Browse restaurants
+            </button>
+            <p className="account-footer">Local favourites. A little closer.</p>
+          </section>
         </div>
       </div>
     </main>
